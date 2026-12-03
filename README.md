@@ -41,6 +41,18 @@ Les livres de démonstration sont dans `src/app/data/livres.json`.
 
 `POST /api/auth/register` crée un compte étudiant ; `POST /api/auth/login` retourne un jeton JWT valable 24 h, à envoyer dans `Authorization: Bearer <jeton>` (bouton *Authorize* de Swagger).
 
+## Tickets
+
+| Endpoint | Accès |
+|---|---|
+| `POST /api/tickets` (`{"livre_id": 1}`) | étudiant |
+| `GET /api/tickets/moi` | étudiant |
+| `GET /api/tickets/{code}` | l'étudiant concerné, bibliothécaire |
+| `PATCH /api/tickets/{code}/annuler` | étudiant |
+| `PATCH /api/tickets/{code}/valider` et `/retour` | bibliothécaire |
+
+Tout endpoint qui lit le catalogue ou les tickets utilise `db: Session = Depends(base_a_jour)` : les tickets échus expirent avant la lecture.
+
 ## Pipeline
 
 GitHub Actions (`.github/workflows/ci.yml`) : tests → image Docker → push Docker Hub (SHA court et `latest`) → déclenchement du déploiement. GitHub Actions est intégré aux dépôts et ne demande aucun serveur CI à maintenir.

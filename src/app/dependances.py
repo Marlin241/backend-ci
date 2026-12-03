@@ -12,6 +12,16 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import Role, Utilisateur
 from app.securite import lire_jeton
+from app.services.tickets import appliquer_expirations
+
+def base_a_jour(db: Session = Depends(get_db)) -> Session:
+    """Session dans laquelle les tickets échus ont déjà expiré.
+
+    À utiliser à la place de get_db pour tout ce qui lit le catalogue ou les tickets.
+    """
+    appliquer_expirations(db)
+    return db
+
 
 porteur = HTTPBearer(auto_error=False, description="Jeton reçu de /api/auth/login")
 
