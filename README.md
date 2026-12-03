@@ -56,7 +56,7 @@ Les fois suivantes, sur la même branche, `git add .`, `git commit -m "..."` pui
 - ✅ vert : passer à l'étape 6.
 - ❌ rouge : cliquer sur **Details** pour lire l'erreur, corriger, puis refaire l'étape 3. La PR se met à jour toute seule. Le bouton **Merge** reste bloqué tant que c'est rouge.
 
-**6. Faire relire, puis merger.** Prévenir le groupe, attendre qu'une autre personne ait regardé, puis **Merge pull request** → **Confirm merge**. Aucune approbation n'est imposée par GitHub : c'est notre règle d'équipe.
+**6. Demander la validation.** Prévenir Roland (`@Marlin241`) que la PR est prête, avec son lien. **Seul Roland valide et merge** : GitHub bloque le bouton **Merge** tant qu'il n'a pas approuvé. S'il demande une correction, la faire sur la même branche puis `git push` : la PR se met à jour toute seule, il ne faut pas en ouvrir une autre.
 
 **7. Vérifier en ligne** après quelques minutes : <https://biblioticket.wemmo.app> (le numéro de version change en bas de page). Commenter la carte Trello, cocher la checklist et la passer en « En revue ».
 
