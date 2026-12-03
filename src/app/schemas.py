@@ -175,6 +175,7 @@ class LivreCatalogue(BaseModel):
     annee: int | None
     categorie: str
     image_url: str | None
+    exemplaires_disponibles: int
 
 
 class LivreDetail(LivreCatalogue):
@@ -212,6 +213,18 @@ class ExemplaireCreation(BaseModel):
     code_inventaire: texte(40)
 
 
+class ExemplaireModification(BaseModel):
+    code_inventaire: texte(40) | None = None
+    retirer: bool = False
+
+
+class LivreDemandeSortie(BaseModel):
+    livre_id: int
+    titre: str
+    auteur: str
+    reservations: int
+
+
 class StatsSortie(BaseModel):
     livres: int
     exemplaires: int
@@ -220,3 +233,6 @@ class StatsSortie(BaseModel):
     exemplaires_empruntes: int
     tickets_du_jour: int
     tickets_en_attente: int
+    reservations: int
+    taux_retrait: float
+    livres_plus_demandes: list[LivreDemandeSortie]

@@ -73,6 +73,13 @@ class Livre(Base):
 
     exemplaires: Mapped[list["Exemplaire"]] = relationship(back_populates="livre")
 
+    @property
+    def exemplaires_disponibles(self) -> int:
+        return sum(
+            exemplaire.statut == StatutExemplaire.DISPONIBLE
+            for exemplaire in self.exemplaires
+        )
+
 
 class Exemplaire(Base):
     __tablename__ = "exemplaire"

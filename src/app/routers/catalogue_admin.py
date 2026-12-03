@@ -7,12 +7,18 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.dependances import exiger_role
 from app.models import Exemplaire, Livre, Role, StatutExemplaire, Ticket
-from app.schemas import (ExemplaireCreation, ExemplaireSortie, LivreCreation, LivreDetail,
-                         LivreModification)
+from app.schemas import (
+    ExemplaireCreation,
+    ExemplaireModification,
+    ExemplaireSortie,
+    LivreCreation,
+    LivreDetail,
+    LivreModification,
+)
 from app.services import emission, exemplaires, file_attente
 
 router = APIRouter(
-    prefix="/api/admin",
+    prefix="/api",
     tags=["Gestion du catalogue"],
     dependencies=[Depends(exiger_role(Role.BIBLIOTHECAIRE, Role.ADMIN))],
 )
@@ -38,7 +44,7 @@ def ajouter_livre(donnees: LivreCreation, db: Session = Depends(get_db)):
     return livre
 
 
-@router.patch("/livres/{livre_id}", response_model=LivreDetail)
+@router.put("/livres/{livre_id}", response_model=LivreDetail)
 def modifier_livre(livre_id: int, donnees: LivreModification, db: Session = Depends(get_db)):
     livre = _livre_actif(db, livre_id)
     for champ, valeur in donnees.model_dump(exclude_unset=True).items():
@@ -83,7 +89,11 @@ def retirer_livre(livre_id: int, db: Session = Depends(get_db)):
     db.commit()
 
 
-@router.post("/livres/{livre_id}/exemplaires", response_model=ExemplaireSortie, status_code=201)
+@router.post(
+    "/livres/{livre_id}/exemplaires",
+    response_model=ExemplaireSortie,
+    status_code=201,
+)
 def ajouter_exemplaire(livre_id: int, donnees: ExemplaireCreation, db: Session = Depends(get_db)):
     livre = _livre_actif(db, livre_id)
     exemplaire = Exemplaire(livre_id=livre.id, code_inventaire=donnees.code_inventaire)
@@ -99,24 +109,36 @@ def ajouter_exemplaire(livre_id: int, donnees: ExemplaireCreation, db: Session =
     return exemplaire
 
 
-@router.delete("/exemplaires/{exemplaire_id}", status_code=204)
-def retirer_exemplaire(exemplaire_id: int, db: Session = Depends(get_db)):
-    """Retrait logique : l'exemplaire passe INDISPONIBLE."""
+@router.patch("/exemplaires/{exemplaire_id}", response_model=ExemplaireSortie)
+def modifier_exemplaire(
+    exemplaire_id: int,
+    donnees: ExemplaireModification,
+    db: Session = Depends(get_db),
+):
     exemplaire = db.get(Exemplaire, exemplaire_id)
     if exemplaire is None:
         raise HTTPException(404, "Exemplaire introuvable")
-    ticket_actif = db.scalar(
-        select(Ticket.id)
-        .where(
-            Ticket.exemplaire_id == exemplaire.id,
-            Ticket.statut.in_(emission.STATUTS_ACTIFS),
+    if donnees.retirer:
+        ticket_actif = db.scalar(
+            select(Ticket.id)
+            .where(
+                Ticket.exemplaire_id == exemplaire.id,
+                Ticket.statut.in_(emission.STATUTS_ACTIFS),
+            )
+            .limit(1)
         )
-        .limit(1)
-    )
-    if ticket_actif or exemplaire.statut in (
-        StatutExemplaire.RESERVE,
-        StatutExemplaire.EMPRUNTE,
-    ):
-        raise HTTPException(409, "Exemplaire réservé ou emprunté")
-    exemplaire.statut = StatutExemplaire.INDISPONIBLE
-    db.commit()
+        if ticket_actif or exemplaire.statut in (
+            StatutExemplaire.RESERVE,
+            StatutExemplaire.EMPRUNTE,
+        ):
+            raise HTTPException(409, "Exemplaire réservé ou emprunté")
+        exemplaire.statut = StatutExemplaire.INDISPONIBLE
+    if donnees.code_inventaire is not None:
+        exemplaire.code_inventaire = donnees.code_inventaire
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Ce code d'inventaire existe déjà")
+    db.refresh(exemplaire)
+    return exemplaire

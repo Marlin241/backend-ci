@@ -173,15 +173,20 @@ GitHub Actions (`.github/workflows/ci.yml`) : tests → image Docker → push Do
 
 | Méthode | Route | Accès | Rôle |
 |---|---|---|---|
-| GET | `/api/livres?q=&categorie=` | public | Liste et recherche (US01) |
+| GET | `/api/livres?q=&categorie=&disponible=true` | public | Liste, recherche, nombre d'exemplaires disponibles et filtre de disponibilité (US01) |
 | GET | `/api/livres/{id}` | public | Détail et exemplaires (US02) |
-| POST | `/api/admin/livres` | bibliothécaire | Ajouter un livre (US07) |
-| PATCH | `/api/admin/livres/{id}` | bibliothécaire | Modifier un livre (US07) |
-| DELETE | `/api/admin/livres/{id}` | bibliothécaire | Retirer un livre (retrait logique) |
-| POST | `/api/admin/livres/{id}/exemplaires` | bibliothécaire | Ajouter un exemplaire |
-| DELETE | `/api/admin/exemplaires/{id}` | bibliothécaire | Retirer un exemplaire |
-| GET | `/api/admin/tickets-du-jour` | bibliothécaire | Tickets du jour (US10) |
-| GET | `/api/stats` | bibliothécaire | Statistiques (US12) |
+| POST | `/api/livres` | personnel | Ajouter un livre (US07) |
+| PUT | `/api/livres/{id}` | personnel | Modifier un livre (US07) |
+| DELETE | `/api/livres/{id}` | personnel | Retirer un livre (retrait logique) |
+| POST | `/api/livres/{id}/exemplaires` | personnel | Ajouter un exemplaire |
+| PATCH | `/api/exemplaires/{id}` | personnel | Modifier avec `{"code_inventaire":"..."}` ou retirer avec `{"retirer":true}` |
+| GET | `/api/tickets?date=AAAA-MM-JJ` | personnel | Tickets réservés à cette date (US10) |
+| GET | `/api/stats` | administrateur | Statistiques, taux de retrait et cinq livres les plus demandés (US12) |
+
+Le taux de retrait est le pourcentage des réservations qui ont été retirées
+(statut `RETIRE` ou `RENDU`) parmi toutes les réservations. Les livres les plus
+demandés sont classés par nombre total de réservations, toutes périodes et tous
+statuts confondus.
 
 Lancer les tests :
 ```bash
