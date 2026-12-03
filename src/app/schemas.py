@@ -208,6 +208,13 @@ class LivreModification(BaseModel):
     description: str | None = None
     image_url: texte(500) | None = None
 
+    @field_validator("titre", "auteur", "categorie")
+    @classmethod
+    def obligatoire(cls, valeur: str | None) -> str:
+        if valeur is None:
+            raise ValueError("Ce champ ne peut pas être vide")
+        return valeur
+
 
 class ExemplaireCreation(BaseModel):
     code_inventaire: texte(40)

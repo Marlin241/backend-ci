@@ -19,16 +19,15 @@ router = APIRouter(prefix="/api", tags=["Tableau de bord"])
     dependencies=[Depends(exiger_role(Role.BIBLIOTHECAIRE, Role.ADMIN))],
 )
 def tickets_par_date(
-    date: Date = Query(..., description="Date des réservations au format AAAA-MM-JJ"),
+    date: Date | None = Query(None, description="Date des réservations au format AAAA-MM-JJ"),
     db: Session = Depends(base_a_jour),
 ):
-    debut = datetime.combine(date, time.min)
-    fin = debut + timedelta(days=1)
-    tickets = db.scalars(
-        select(Ticket)
-        .where(Ticket.date_reservation >= debut, Ticket.date_reservation < fin)
-        .order_by(Ticket.date_reservation.desc())
-    ).all()
+    requete = select(Ticket).order_by(Ticket.date_reservation.desc())
+    if date is not None:
+        debut = datetime.combine(date, time.min)
+        requete = requete.where(Ticket.date_reservation >= debut,
+                                Ticket.date_reservation < debut + timedelta(days=1))
+    tickets = db.scalars(requete).all()
     return [TicketSortie.depuis(ticket) for ticket in tickets]
 
 

@@ -4,8 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.database import get_db
-from app.dependances import exiger_role
+from app.dependances import base_a_jour, exiger_role
 from app.models import Exemplaire, Livre, Role, StatutExemplaire, Ticket
 from app.schemas import (
     ExemplaireCreation,
@@ -16,6 +15,7 @@ from app.schemas import (
     LivreModification,
 )
 from app.services import emission, exemplaires, file_attente
+from app.services.tickets import verrouiller_exemplaire
 
 router = APIRouter(
     prefix="/api",
@@ -32,7 +32,7 @@ def _livre_actif(db: Session, livre_id: int) -> Livre:
 
 
 @router.post("/livres", response_model=LivreDetail, status_code=201)
-def ajouter_livre(donnees: LivreCreation, db: Session = Depends(get_db)):
+def ajouter_livre(donnees: LivreCreation, db: Session = Depends(base_a_jour)):
     livre = Livre(**donnees.model_dump())
     db.add(livre)
     try:
@@ -45,7 +45,7 @@ def ajouter_livre(donnees: LivreCreation, db: Session = Depends(get_db)):
 
 
 @router.put("/livres/{livre_id}", response_model=LivreDetail)
-def modifier_livre(livre_id: int, donnees: LivreModification, db: Session = Depends(get_db)):
+def modifier_livre(livre_id: int, donnees: LivreModification, db: Session = Depends(base_a_jour)):
     livre = _livre_actif(db, livre_id)
     for champ, valeur in donnees.model_dump(exclude_unset=True).items():
         setattr(livre, champ, valeur)
@@ -59,9 +59,12 @@ def modifier_livre(livre_id: int, donnees: LivreModification, db: Session = Depe
 
 
 @router.delete("/livres/{livre_id}", status_code=204)
-def retirer_livre(livre_id: int, db: Session = Depends(get_db)):
+def retirer_livre(livre_id: int, db: Session = Depends(base_a_jour)):
     """Retrait logique : le livre disparaît du catalogue, l'historique des tickets reste."""
     livre = _livre_actif(db, livre_id)
+    # Une réservation en cours sur ce livre se termine avant que ses exemplaires soient examinés.
+    db.execute(select(Exemplaire.id).where(Exemplaire.livre_id == livre.id)
+               .order_by(Exemplaire.id).with_for_update())
     statut_en_cours = db.scalar(
         select(Exemplaire.id)
         .where(
@@ -94,7 +97,7 @@ def retirer_livre(livre_id: int, db: Session = Depends(get_db)):
     response_model=ExemplaireSortie,
     status_code=201,
 )
-def ajouter_exemplaire(livre_id: int, donnees: ExemplaireCreation, db: Session = Depends(get_db)):
+def ajouter_exemplaire(livre_id: int, donnees: ExemplaireCreation, db: Session = Depends(base_a_jour)):
     livre = _livre_actif(db, livre_id)
     exemplaire = Exemplaire(livre_id=livre.id, code_inventaire=donnees.code_inventaire)
     db.add(exemplaire)
@@ -113,9 +116,9 @@ def ajouter_exemplaire(livre_id: int, donnees: ExemplaireCreation, db: Session =
 def modifier_exemplaire(
     exemplaire_id: int,
     donnees: ExemplaireModification,
-    db: Session = Depends(get_db),
+    db: Session = Depends(base_a_jour),
 ):
-    exemplaire = db.get(Exemplaire, exemplaire_id)
+    exemplaire = verrouiller_exemplaire(db, exemplaire_id)
     if exemplaire is None:
         raise HTTPException(404, "Exemplaire introuvable")
     if donnees.retirer:
