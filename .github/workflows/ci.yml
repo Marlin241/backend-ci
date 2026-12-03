@@ -1,0 +1,74 @@
+name: CI backend
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: marlin241/biblioticket-backend
+
+jobs:
+  tests:
+    name: Tests pytest
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: biblioticket_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Installation des dépendances
+        run: pip install -r requirements-dev.txt
+      - name: Tests unitaires
+        run: pytest -v
+        env:
+          TEST_DATABASE_URL: postgresql+psycopg://postgres:test@localhost:5432/biblioticket_test
+
+  image:
+    name: Image Docker et déploiement
+    needs: tests
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag court du commit
+        id: tag
+        run: echo "sha=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@v3
+        with:
+          username: marlin241
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Build et push (un tag de commit n'est jamais écrasé)
+        env:
+          TAG: ${{ steps.tag.outputs.sha }}
+        run: |
+          if docker manifest inspect "$IMAGE:$TAG" > /dev/null 2>&1; then
+            echo "L'image $IMAGE:$TAG existe déjà, elle est conservée."
+          else
+            docker build --build-arg APP_VERSION="$TAG" -t "$IMAGE:$TAG" -t "$IMAGE:latest" .
+            docker push "$IMAGE:$TAG"
+            docker push "$IMAGE:latest"
+          fi
+      - name: Déclencher le déploiement
+        env:
+          GH_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+          TAG: ${{ steps.tag.outputs.sha }}
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY_OWNER}/deployment-cd/dispatches" \
+            -f event_type=nouvelle-image \
+            -f "client_payload[composant]=backend" \
+            -f "client_payload[tag]=$TAG"
+          echo "Image \`$IMAGE:$TAG\` publiée, déploiement demandé." >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,24 @@
+"""Point d'entrée de l'API BiblioTicket."""
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from app.config import VERSION
+from app.initialisation import assurer_initialisation
+from app.routers import health
+
+
+@asynccontextmanager
+async def cycle_de_vie(app: FastAPI):
+    assurer_initialisation()
+    yield
+
+
+app = FastAPI(
+    title="BiblioTicket",
+    description="Ticket virtuel pour réserver des livres à la bibliothèque.",
+    version=VERSION,
+    lifespan=cycle_de_vie,
+)
+
+app.include_router(health.router)
