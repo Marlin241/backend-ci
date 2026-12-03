@@ -167,3 +167,28 @@ Pour la gestion du catalogue (US07) :
 ## Pipeline
 
 GitHub Actions (`.github/workflows/ci.yml`) : tests → image Docker → push Docker Hub (SHA court et `latest`) → déclenchement du déploiement. GitHub Actions est intégré aux dépôts et ne demande aucun serveur CI à maintenir.
+
+
+## Catalogue, tickets du jour et statistiques
+
+| Méthode | Route | Accès | Rôle |
+|---|---|---|---|
+| GET | `/api/livres?q=&categorie=` | public | Liste et recherche (US01) |
+| GET | `/api/livres/{id}` | public | Détail et exemplaires (US02) |
+| POST | `/api/admin/livres` | bibliothécaire | Ajouter un livre (US07) |
+| PATCH | `/api/admin/livres/{id}` | bibliothécaire | Modifier un livre (US07) |
+| DELETE | `/api/admin/livres/{id}` | bibliothécaire | Retirer un livre (retrait logique) |
+| POST | `/api/admin/livres/{id}/exemplaires` | bibliothécaire | Ajouter un exemplaire |
+| DELETE | `/api/admin/exemplaires/{id}` | bibliothécaire | Retirer un exemplaire |
+| GET | `/api/admin/tickets-du-jour` | bibliothécaire | Tickets du jour (US10) |
+| GET | `/api/stats` | bibliothécaire | Statistiques (US12) |
+
+Lancer les tests :
+```bash
+pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+La couverture backend inclut notamment la liste/recherche/détail du catalogue,
+la gestion des livres et exemplaires, les réservations, les quotas, les
+expirations, les tickets du jour et les statistiques.

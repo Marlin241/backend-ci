@@ -7,7 +7,17 @@ from fastapi.exceptions import RequestValidationError
 from app.config import VERSION
 from app.erreurs import saisie_invalide
 from app.initialisation import assurer_initialisation
-from app.routers import admin, auth, file_attente, health, notifications, tickets
+from app.routers import (
+    admin,
+    auth,
+    catalogue_admin,
+    file_attente,
+    health,
+    livres,
+    notifications,
+    tableau_de_bord,
+    tickets,
+)
 
 
 @asynccontextmanager
@@ -30,3 +40,6 @@ app.include_router(tickets.router)
 app.include_router(file_attente.router)
 app.include_router(notifications.router)
 app.include_router(admin.router)
+app.include_router(livres.router)
+app.include_router(catalogue_admin.router)
+app.include_router(tableau_de_bord.router)

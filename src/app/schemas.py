@@ -5,7 +5,7 @@ from typing import Annotated
 from pydantic import (AfterValidator, BaseModel, ConfigDict, EmailStr, Field, StringConstraints,
                       field_validator)
 
-from app.models import Role, StatutTicket, Ticket
+from app.models import Role, StatutExemplaire, StatutTicket, Ticket
 
 
 def longueur_bcrypt(mot_de_passe: str) -> str:
@@ -154,3 +154,69 @@ class NotificationSortie(BaseModel):
     lue: bool
     date_creation: DateUTC
     ticket_code: str | None
+
+
+class ExemplaireSortie(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    code_inventaire: str
+    statut: StatutExemplaire
+
+
+class LivreCatalogue(BaseModel):
+    """Un livre dans la liste du catalogue."""
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    titre: str
+    auteur: str
+    editeur: str | None
+    annee: int | None
+    categorie: str
+    image_url: str | None
+
+
+class LivreDetail(LivreCatalogue):
+    """Un livre avec ses détails et ses exemplaires."""
+    isbn: str | None
+    description: str | None
+    exemplaires: list[ExemplaireSortie]
+
+
+class LivreCreation(BaseModel):
+    titre: texte(255)
+    auteur: texte(255)
+    categorie: texte(80)
+    isbn: texte(20) | None = None
+    editeur: texte(120) | None = None
+    annee: int | None = Field(default=None, ge=1000, le=2100)
+    description: str | None = None
+    image_url: texte(500) | None = None
+
+
+class LivreModification(BaseModel):
+    """Seuls les champs envoyés sont modifiés."""
+
+    titre: texte(255) | None = None
+    auteur: texte(255) | None = None
+    categorie: texte(80) | None = None
+    isbn: texte(20) | None = None
+    editeur: texte(120) | None = None
+    annee: int | None = Field(default=None, ge=1000, le=2100)
+    description: str | None = None
+    image_url: texte(500) | None = None
+
+
+class ExemplaireCreation(BaseModel):
+    code_inventaire: texte(40)
+
+
+class StatsSortie(BaseModel):
+    livres: int
+    exemplaires: int
+    exemplaires_disponibles: int
+    exemplaires_reserves: int
+    exemplaires_empruntes: int
+    tickets_du_jour: int
+    tickets_en_attente: int
