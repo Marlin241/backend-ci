@@ -9,7 +9,7 @@ from app.horloge import maintenant
 from app.models import Exemplaire, Livre, StatutExemplaire, Utilisateur
 from app.services import emission
 from app.services.tickets import verrouiller_exemplaire
-from tests.test_tickets import faire_expirer, reserver
+from test_tickets import faire_expirer, reserver
 
 postgres_seul = pytest.mark.skipif(
     moteur.dialect.name != "postgresql", reason="les verrous de ligne exigent PostgreSQL"
