@@ -180,7 +180,7 @@ def test_tickets_par_date_et_stats_admin(client, db):
         "/api/tickets", params={"date": maintenant().date().isoformat()}
     ).json()
     assert [t["code"] for t in jour] == ["T-NEW"]
-    assert client.get("/api/tickets").status_code == 400
+    assert len(client.get("/api/tickets").json()) == 2
     assert client.get("/api/stats").status_code == 403
 
     administrateur = Utilisateur(

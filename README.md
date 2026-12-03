@@ -180,7 +180,7 @@ GitHub Actions (`.github/workflows/ci.yml`) : tests → image Docker → push Do
 | DELETE | `/api/livres/{id}` | personnel | Retirer un livre (retrait logique) |
 | POST | `/api/livres/{id}/exemplaires` | personnel | Ajouter un exemplaire |
 | PATCH | `/api/exemplaires/{id}` | personnel | Modifier avec `{"code_inventaire":"..."}` ou retirer avec `{"retirer":true}` |
-| GET | `/api/tickets?date=AAAA-MM-JJ` | personnel | Tickets réservés à cette date (US10) |
+| GET | `/api/tickets?date=AAAA-MM-JJ` | personnel | Tickets réservés à cette date (US10) ; sans `date`, tous les tickets |
 | GET | `/api/stats` | administrateur | Statistiques, taux de retrait et cinq livres les plus demandés (US12) |
 
 Le taux de retrait est le pourcentage des réservations qui ont été retirées
