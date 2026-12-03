@@ -167,3 +167,33 @@ Pour la gestion du catalogue (US07) :
 ## Pipeline
 
 GitHub Actions (`.github/workflows/ci.yml`) : tests → image Docker → push Docker Hub (SHA court et `latest`) → déclenchement du déploiement. GitHub Actions est intégré aux dépôts et ne demande aucun serveur CI à maintenir.
+
+
+## Catalogue, tickets du jour et statistiques
+
+| Méthode | Route | Accès | Rôle |
+|---|---|---|---|
+| GET | `/api/livres?q=&categorie=&disponible=true` | public | Liste, recherche, nombre d'exemplaires disponibles et filtre de disponibilité (US01) |
+| GET | `/api/livres/{id}` | public | Détail et exemplaires (US02) |
+| POST | `/api/livres` | personnel | Ajouter un livre (US07) |
+| PUT | `/api/livres/{id}` | personnel | Modifier un livre (US07) |
+| DELETE | `/api/livres/{id}` | personnel | Retirer un livre (retrait logique) |
+| POST | `/api/livres/{id}/exemplaires` | personnel | Ajouter un exemplaire |
+| PATCH | `/api/exemplaires/{id}` | personnel | Modifier avec `{"code_inventaire":"..."}` ou retirer avec `{"retirer":true}` |
+| GET | `/api/tickets?date=AAAA-MM-JJ` | personnel | Tickets réservés à cette date (US10) |
+| GET | `/api/stats` | administrateur | Statistiques, taux de retrait et cinq livres les plus demandés (US12) |
+
+Le taux de retrait est le pourcentage des réservations qui ont été retirées
+(statut `RETIRE` ou `RENDU`) parmi toutes les réservations. Les livres les plus
+demandés sont classés par nombre total de réservations, toutes périodes et tous
+statuts confondus.
+
+Lancer les tests :
+```bash
+pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+La couverture backend inclut notamment la liste/recherche/détail du catalogue,
+la gestion des livres et exemplaires, les réservations, les quotas, les
+expirations, les tickets du jour et les statistiques.
