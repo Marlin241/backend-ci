@@ -2,10 +2,12 @@
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 
 from app.config import VERSION
+from app.erreurs import saisie_invalide
 from app.initialisation import assurer_initialisation
-from app.routers import health
+from app.routers import auth, health
 
 
 @asynccontextmanager
@@ -21,4 +23,6 @@ app = FastAPI(
     lifespan=cycle_de_vie,
 )
 
+app.add_exception_handler(RequestValidationError, saisie_invalide)
 app.include_router(health.router)
+app.include_router(auth.router)

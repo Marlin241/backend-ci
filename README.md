@@ -31,10 +31,15 @@ En CI, les mêmes tests tournent sur PostgreSQL (`TEST_DATABASE_URL`).
 1. Créer un fichier dans `src/app/routers/` (exemple : `livres.py`) avec `router = APIRouter(prefix="/api/livres")`.
 2. L'inclure dans `src/app/main.py`.
 3. Utiliser `db: Session = Depends(get_db)` pour accéder à la base ; les tables sont dans `models.py`.
-4. Écrire les messages d'erreur en français : `HTTPException(404, "Livre introuvable")`.
-5. Ajouter un test dans `tests/` (les fixtures `client` et `db` sont prêtes).
+4. Protéger l'accès : `Depends(utilisateur_courant)` ou `Depends(exiger_role(Role.BIBLIOTHECAIRE))` (voir `dependances.py`).
+5. Écrire les messages d'erreur en français : `HTTPException(404, "Livre introuvable")`.
+6. Ajouter un test dans `tests/` (les fixtures `client` et `db` sont prêtes).
 
 Les livres de démonstration sont dans `src/app/data/livres.json`.
+
+## Connexion
+
+`POST /api/auth/register` crée un compte étudiant ; `POST /api/auth/login` retourne un jeton JWT valable 24 h, à envoyer dans `Authorization: Bearer <jeton>` (bouton *Authorize* de Swagger).
 
 ## Pipeline
 
