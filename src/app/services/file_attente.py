@@ -41,6 +41,13 @@ def rang(db: Session, place: FileAttente) -> int:
     ))
 
 
+def longueur(db: Session, livre_id: int) -> int:
+    """Nombre d'étudiants qui attendent ce livre."""
+    return db.scalar(select(func.count()).select_from(FileAttente).where(
+        FileAttente.livre_id == livre_id, FileAttente.statut == StatutFile.ACTIVE,
+    ))
+
+
 def rejoindre(db: Session, etudiant: Utilisateur, livre_id: int) -> FileAttente:
     verrouiller_files(db)
     verrouiller_etudiant(db, etudiant.id)

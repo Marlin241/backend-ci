@@ -149,7 +149,7 @@ Tout endpoint qui lit le catalogue ou les tickets utilise `db: Session = Depends
 
 ## File d'attente
 
-`POST /api/livres/{id}/file-attente` (rejoindre), `GET` et `DELETE /api/livres/{id}/file-attente/moi` (voir sa position, quitter). Dès qu'un exemplaire se libère, le premier inscrit qui respecte le quota reçoit un ticket et une notification.
+`POST /api/livres/{id}/file-attente` (rejoindre), `GET` et `DELETE /api/livres/{id}/file-attente/moi` (voir sa position, quitter). Les deux premiers répondent `{"livre_id", "position", "total", "date_inscription"}`, où `total` est le nombre d’étudiants dans la file. Dès qu'un exemplaire se libère, le premier inscrit qui respecte le quota reçoit un ticket et une notification.
 
 Pour la gestion du catalogue (US07) :
 - après l'ajout d'un exemplaire, appeler `exemplaires.liberer(db, exemplaire)` pour servir la file ;
