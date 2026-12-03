@@ -7,7 +7,7 @@ from fastapi.exceptions import RequestValidationError
 from app.config import VERSION
 from app.erreurs import saisie_invalide
 from app.initialisation import assurer_initialisation
-from app.routers import auth, health, tickets
+from app.routers import auth, file_attente, health, tickets
 
 
 @asynccontextmanager
@@ -27,3 +27,4 @@ app.add_exception_handler(RequestValidationError, saisie_invalide)
 app.include_router(health.router)
 app.include_router(auth.router)
 app.include_router(tickets.router)
+app.include_router(file_attente.router)

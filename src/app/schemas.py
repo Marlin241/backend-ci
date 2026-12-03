@@ -97,3 +97,9 @@ class TicketSortie(BaseModel):
             code_inventaire=ticket.exemplaire.code_inventaire,
             etudiant=EtudiantResume.model_validate(ticket.utilisateur),
         )
+
+
+class PlaceFile(BaseModel):
+    livre_id: int
+    position: int
+    date_inscription: DateUTC

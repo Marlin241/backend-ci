@@ -147,6 +147,15 @@ Les livres de démonstration sont dans `src/app/data/livres.json`.
 
 Tout endpoint qui lit le catalogue ou les tickets utilise `db: Session = Depends(base_a_jour)` : les tickets échus expirent avant la lecture.
 
+## File d'attente
+
+`POST /api/livres/{id}/file-attente` (rejoindre), `GET` et `DELETE /api/livres/{id}/file-attente/moi` (voir sa position, quitter). Dès qu'un exemplaire se libère, le premier inscrit qui respecte le quota reçoit un ticket et une notification.
+
+Pour la gestion du catalogue (US07) :
+- après l'ajout d'un exemplaire, appeler `exemplaires.liberer(db, exemplaire)` pour servir la file ;
+- au retrait d'un livre, appeler `file_attente.annuler_pour_livre(db, livre.id)` ;
+- refuser le retrait d'un livre ou d'un exemplaire qui a un ticket actif (`emission.STATUTS_ACTIFS`).
+
 ## Pipeline
 
 GitHub Actions (`.github/workflows/ci.yml`) : tests → image Docker → push Docker Hub (SHA court et `latest`) → déclenchement du déploiement. GitHub Actions est intégré aux dépôts et ne demande aucun serveur CI à maintenir.

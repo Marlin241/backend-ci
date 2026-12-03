@@ -3,7 +3,6 @@
 Les verrous « FOR UPDATE » de PostgreSQL empêchent deux requêtes simultanées de
 prendre le même exemplaire ou de dépasser le quota.
 """
-import secrets
 from datetime import timedelta
 
 from fastapi import HTTPException
@@ -12,12 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.horloge import maintenant
 from app.models import Exemplaire, Livre, Role, StatutExemplaire, StatutTicket, Ticket, Utilisateur
-from app.services import exemplaires, parametres
-
-STATUTS_ACTIFS = (StatutTicket.EN_ATTENTE, StatutTicket.RETIRE)
-# Sans 0/O, 1/I/L ni U : le code se lit et se dicte sans erreur au guichet.
-ALPHABET = "23456789ABCDEFGHJKMNPQRSTVWXYZ"
-
+from app.services import emission, exemplaires, file_attente, parametres
 
 def appliquer_expirations(db: Session) -> None:
     """Expire les tickets non retirés à temps et libère leurs exemplaires."""
@@ -43,11 +37,7 @@ def reserver(db: Session, etudiant: Utilisateur, livre_id: int) -> Ticket:
     if livre is None or not livre.actif:
         raise HTTPException(404, "Livre introuvable")
 
-    livres_en_cours = db.scalars(
-        select(Exemplaire.livre_id)
-        .join(Ticket, Ticket.exemplaire_id == Exemplaire.id)
-        .where(Ticket.utilisateur_id == etudiant.id, Ticket.statut.in_(STATUTS_ACTIFS))
-    ).all()
+    livres_en_cours = emission.livres_en_cours(db, etudiant.id)
     if livre_id in livres_en_cours:
         raise HTTPException(409, "Vous avez déjà un ticket actif pour ce livre")
     quota = parametres.valeur(db, "quota_tickets")
@@ -65,31 +55,10 @@ def reserver(db: Session, etudiant: Utilisateur, livre_id: int) -> Ticket:
     if exemplaire is None:
         raise HTTPException(409, "Aucun exemplaire disponible pour ce livre")
 
-    ticket = creer_ticket(db, etudiant.id, exemplaire)
+    ticket = emission.creer_ticket(db, etudiant.id, exemplaire)
+    file_attente.fermer_place(db, livre_id, etudiant.id)
     db.commit()
     return ticket
-
-
-def creer_ticket(db: Session, utilisateur_id: int, exemplaire: Exemplaire) -> Ticket:
-    """Bloque l'exemplaire (déjà verrouillé) et émet le ticket, sans valider la transaction."""
-    instant = maintenant()
-    exemplaire.statut = StatutExemplaire.RESERVE
-    ticket = Ticket(
-        code=nouveau_code(db, instant.year),
-        utilisateur_id=utilisateur_id,
-        exemplaire_id=exemplaire.id,
-        date_reservation=instant,
-        date_expiration=instant + timedelta(hours=parametres.valeur(db, "duree_validite_h")),
-    )
-    db.add(ticket)
-    return ticket
-
-
-def nouveau_code(db: Session, annee: int) -> str:
-    while True:
-        code = f"BIB-{annee}-" + "".join(secrets.choice(ALPHABET) for _ in range(6))
-        if db.scalar(select(Ticket.id).where(Ticket.code == code)) is None:
-            return code
 
 
 def trouver(db: Session, code: str, demandeur: Utilisateur, verrouiller: bool = False) -> Ticket:
