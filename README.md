@@ -156,6 +156,14 @@ Pour la gestion du catalogue (US07) :
 - au retrait d'un livre, appeler `file_attente.annuler_pour_livre(db, livre.id)` ;
 - refuser le retrait d'un livre ou d'un exemplaire qui a un ticket actif (`emission.STATUTS_ACTIFS`).
 
+## Administration et notifications
+
+| Endpoint | Accès |
+|---|---|
+| `GET`, `POST /api/admin/bibliothecaires` et `PATCH .../{id}` (modifier, désactiver avec `{"actif": false}`) | administrateur |
+| `GET`, `PUT /api/admin/parametres` (`duree_validite_h`, `quota_tickets`, `duree_pret_j`) | administrateur |
+| `GET /api/notifications` et `PATCH /api/notifications/{id}/lue` | étudiant |
+
 ## Pipeline
 
 GitHub Actions (`.github/workflows/ci.yml`) : tests → image Docker → push Docker Hub (SHA court et `latest`) → déclenchement du déploiement. GitHub Actions est intégré aux dépôts et ne demande aucun serveur CI à maintenir.

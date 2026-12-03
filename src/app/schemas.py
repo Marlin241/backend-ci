@@ -2,7 +2,8 @@
 from datetime import UTC, datetime
 from typing import Annotated
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, StringConstraints
+from pydantic import (AfterValidator, BaseModel, ConfigDict, EmailStr, Field, StringConstraints,
+                      field_validator)
 
 from app.models import Role, StatutTicket, Ticket
 
@@ -103,3 +104,52 @@ class PlaceFile(BaseModel):
     livre_id: int
     position: int
     date_inscription: DateUTC
+
+
+class NouveauBibliothecaire(BaseModel):
+    nom: texte(80)
+    prenom: texte(80)
+    email: Email
+    mot_de_passe: MotDePasse
+
+
+class ModificationBibliothecaire(BaseModel):
+    """Seuls les champs envoyés sont modifiés."""
+
+    nom: texte(80) | None = None
+    prenom: texte(80) | None = None
+    email: Email | None = None
+    mot_de_passe: MotDePasse | None = None
+    actif: bool | None = None
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def pas_de_valeur_vide(cls, valeur):
+        if valeur is None:
+            raise ValueError("valeur vide")
+        return valeur
+
+
+class Bibliothecaire(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    nom: str
+    prenom: str
+    email: str
+    actif: bool
+    date_creation: DateUTC
+
+
+class Parametres(BaseModel):
+    duree_validite_h: int = Field(ge=1, le=720)
+    quota_tickets: int = Field(ge=1, le=20)
+    duree_pret_j: int = Field(ge=1, le=365)
+
+
+class NotificationSortie(BaseModel):
+    id: int
+    message: str
+    lue: bool
+    date_creation: DateUTC
+    ticket_code: str | None
