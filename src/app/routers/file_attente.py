@@ -14,6 +14,7 @@ etudiant = exiger_role(Role.ETUDIANT)
 
 def sortie(db: Session, place: FileAttente) -> PlaceFile:
     return PlaceFile(livre_id=place.livre_id, position=file_attente.rang(db, place),
+                     total=file_attente.longueur(db, place.livre_id),
                      date_inscription=place.date_inscription)
 
 

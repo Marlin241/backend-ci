@@ -88,6 +88,17 @@ def test_la_file_est_reservee_aux_etudiants(client, bibliothecaire, livre_pris):
     assert rejoindre(client, bibliothecaire, livre_pris[0]).status_code == 403
 
 
+def test_la_reponse_donne_la_longueur_de_la_file(client, livre_pris, nouvel_etudiant):
+    livre = livre_pris[0]
+    premier, second = nouvel_etudiant(), nouvel_etudiant()
+    assert rejoindre(client, premier, livre).json()["total"] == 1
+    assert rejoindre(client, second, livre).json()["total"] == 2
+    assert client.get(chemin(livre), headers=premier).json()["total"] == 2
+    client.delete(chemin(livre), headers=premier)
+    reponse = client.get(chemin(livre), headers=second).json()
+    assert (reponse["position"], reponse["total"]) == (1, 1)
+
+
 # --- Ticket automatique -----------------------------------------------------
 
 def test_annulation_sert_le_premier_et_le_previent(client, db, livre_pris, nouvel_etudiant):

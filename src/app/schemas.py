@@ -103,6 +103,7 @@ class TicketSortie(BaseModel):
 class PlaceFile(BaseModel):
     livre_id: int
     position: int
+    total: int
     date_inscription: DateUTC
 
 
