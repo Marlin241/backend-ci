@@ -6,17 +6,111 @@ API FastAPI de BiblioTicket : réservation de livres avec ticket virtuel (examen
 - Frontend : <https://github.com/Marlin241/frontend-ci>
 - Déploiement : <https://github.com/Marlin241/deployment-cd>
 
-## Lancer en local
+## Travailler à plusieurs : à lire avant de coder
 
-Python 3.12 ou plus. Sans configuration, la base est un fichier SQLite.
+La branche `main` est **protégée** : personne ne peut pousser dessus directement. On travaille sur sa propre branche, puis on ouvre une **pull request** (PR). **Merger une PR dans `main` met le site en ligne à jour**, automatiquement.
 
+### La première fois seulement
+
+1. Accepter l'invitation GitHub reçue par e-mail (ou sur <https://github.com/Marlin241/backend-ci/invitations>).
+2. Installer [Git](https://git-scm.com/downloads) et [Python 3.12 ou plus](https://www.python.org/downloads/).
+3. Dire à Git qui vous êtes (avec l'e-mail de votre compte GitHub) :
+   ```bash
+   git config --global user.name "Votre Nom"
+   git config --global user.email "vous@exemple.com"
+   ```
+4. Récupérer le code :
+   ```bash
+   git clone https://github.com/Marlin241/backend-ci.git
+   cd backend-ci
+   ```
+   Au premier envoi, Git demande de vous connecter à GitHub dans le navigateur.
+
+### Pour chaque carte Trello
+
+**1. Partir de la dernière version et créer sa branche.** Un nom court avec votre prénom, sans espace ni accent, par exemple `omar-catalogue` :
 ```bash
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements-dev.txt
-SEED_PASSWORD_ETUDIANT=motdepasse uvicorn app.main:app --app-dir src --reload
+git switch main
+git pull
+git switch -c prenom-sujet
+```
+Déplacer la carte Trello dans « En cours ».
+
+**2. Coder, puis vérifier que les tests passent :**
+```bash
+pytest
 ```
 
-Swagger : <http://localhost:8000/docs>
+**3. Enregistrer et envoyer son travail :**
+```bash
+git status                          # liste les fichiers modifiés : tout est bien voulu ?
+git add .
+git commit -m "US01 : liste des livres"   # une phrase qui dit ce qui a été fait
+git push -u origin prenom-sujet
+```
+Les fois suivantes, sur la même branche, `git add .`, `git commit -m "..."` puis `git push` suffisent.
+
+**4. Ouvrir la pull request.** Aller sur <https://github.com/Marlin241/backend-ci/pulls>, cliquer sur **New pull request** (ou sur le bandeau jaune **Compare & pull request**), choisir `base: main` et `compare: prenom-sujet`, décrire en deux lignes, puis **Create pull request**.
+
+**5. Attendre les tests.** Ils se lancent seuls en une à deux minutes.
+- ✅ vert : passer à l'étape 6.
+- ❌ rouge : cliquer sur **Details** pour lire l'erreur, corriger, puis refaire l'étape 3. La PR se met à jour toute seule. Le bouton **Merge** reste bloqué tant que c'est rouge.
+
+**6. Faire relire, puis merger.** Prévenir le groupe, attendre qu'une autre personne ait regardé, puis **Merge pull request** → **Confirm merge**. Aucune approbation n'est imposée par GitHub : c'est notre règle d'équipe.
+
+**7. Vérifier en ligne** après quelques minutes : <https://biblioticket.wemmo.app> (le numéro de version change en bas de page). Commenter la carte Trello, cocher la checklist et la passer en « En revue ».
+
+### En cas de problème
+
+**« GitHub dit que ma PR a des conflits »** ou « ma branche est en retard » :
+```bash
+git switch main
+git pull
+git switch prenom-sujet
+git merge main
+```
+S'il y a un conflit, ouvrir les fichiers signalés, garder le bon texte, supprimer les lignes `<<<<<<<`, `=======` et `>>>>>>>`, puis `git add .`, `git commit` et `git push`.
+
+**« J'ai codé sur `main` et le push est refusé »** (`protected branch`). Rien n'est perdu : créer une branche avec ce travail et l'envoyer.
+```bash
+git switch -c prenom-sujet
+git add .
+git commit -m "ce que j'ai fait"    # à sauter si c'est déjà fait
+git push -u origin prenom-sujet
+```
+
+**Bloqué depuis plus de 2 heures :** le signaler en commentaire sur la carte Trello.
+
+### À ne jamais faire
+- Mettre un mot de passe, un jeton ou une adresse de serveur dans le code : les dépôts sont publics.
+- Modifier les fichiers de `.github/workflows/` sans en parler à Roland.
+- Forcer un envoi (`git push --force`).
+
+## Lancer en local
+
+Python 3.12 ou plus. Sans configuration, la base est un simple fichier (SQLite) : rien d'autre à installer.
+
+Linux et macOS :
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-dev.txt
+export SEED_PASSWORD_ETUDIANT=motdepasse SEED_PASSWORD_BIBLIOTHECAIRE=motdepasse SEED_PASSWORD_ADMIN=motdepasse
+uvicorn app.main:app --app-dir src --reload
+```
+
+Windows (PowerShell) :
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+$env:SEED_PASSWORD_ETUDIANT="motdepasse"; $env:SEED_PASSWORD_BIBLIOTHECAIRE="motdepasse"; $env:SEED_PASSWORD_ADMIN="motdepasse"
+uvicorn app.main:app --app-dir src --reload
+```
+
+Ouvrir <http://localhost:8000/docs> (Swagger). Pour se connecter : `POST /api/auth/login` avec `etudiant@biblioticket.sn`, `bibliothecaire@biblioticket.sn` ou `admin@biblioticket.sn` et le mot de passe choisi ci-dessus, copier le `access_token`, puis le coller dans le bouton **Authorize**.
+
+Les mots de passe ne sont lus qu'à la création des comptes : pour repartir de zéro, supprimer le fichier `biblioticket.db`.
 
 ## Tests
 
