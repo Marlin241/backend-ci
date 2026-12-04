@@ -106,6 +106,13 @@ def test_mes_tickets_du_plus_recent_au_plus_ancien(client, etudiant, nouvel_etud
     assert [t["code"] for t in reponse.json()] == codes[::-1]
 
 
+def test_liste_des_tickets_du_jour_est_reservee_au_personnel(client, etudiant, bibliothecaire):
+    chemin = "/api/tickets?date=2026-12-04"
+    assert client.get(chemin, headers=bibliothecaire).status_code == 200
+    assert client.get(chemin, headers=etudiant).status_code == 403
+    assert client.get(chemin).status_code == 401
+
+
 def test_consulter_un_ticket(client, etudiant, bibliothecaire, nouvel_etudiant, nouveau_livre):
     code = reserver(client, etudiant, nouveau_livre()).json()["code"]
     assert client.get(f"/api/tickets/{code}", headers=etudiant).status_code == 200

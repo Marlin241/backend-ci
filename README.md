@@ -180,8 +180,37 @@ GitHub Actions (`.github/workflows/ci.yml`) : tests → image Docker → push Do
 | DELETE | `/api/livres/{id}` | personnel | Retirer un livre (retrait logique) |
 | POST | `/api/livres/{id}/exemplaires` | personnel | Ajouter un exemplaire |
 | PATCH | `/api/exemplaires/{id}` | personnel | Modifier avec `{"code_inventaire":"..."}` ou retirer avec `{"retirer":true}` |
-| GET | `/api/tickets?date=AAAA-MM-JJ` | personnel | Tickets réservés à cette date (US10) ; sans `date`, tous les tickets |
+| GET | `/api/tickets?date=AAAA-MM-JJ` | bibliothécaire ou administrateur | Tickets réservés à cette date (US10) ; sans `date`, tous les tickets |
 | GET | `/api/stats` | administrateur | Statistiques, taux de retrait et cinq livres les plus demandés (US12) |
+
+### Tableau des tickets du jour (US10)
+
+L'écran guichet envoie une requête avec la date sélectionnée au format ISO
+`AAAA-MM-JJ`. La date correspond au jour UTC de réservation. La réponse est
+triée de la réservation la plus récente à la plus ancienne. L'endpoint nécessite
+un jeton de bibliothécaire ou d'administrateur dans l'en-tête
+`Authorization: Bearer <jeton>`.
+
+Exemple : `GET /api/tickets?date=2026-12-04`
+
+Chaque élément de la réponse contient le ticket, le livre, l'exemplaire et
+l'étudiant concernés :
+```json
+[
+  {
+    "code": "BIB-2026-AB2345",
+    "statut": "EN_ATTENTE",
+    "livre": {"id": 12, "titre": "Une si longue lettre", "auteur": "Mariama Bâ"},
+    "code_inventaire": "INV-001",
+    "etudiant": {"nom": "Diop", "prenom": "Awa", "numero_carte": "DIT-0001"},
+    "date_reservation": "2026-12-04T08:30:00Z",
+    "date_expiration": "2026-12-06T08:30:00Z",
+    "date_retrait": null,
+    "date_retour_prevue": null,
+    "date_retour": null
+  }
+]
+```
 
 Le taux de retrait est le pourcentage des réservations qui ont été retirées
 (statut `RETIRE` ou `RENDU`) parmi toutes les réservations. Les livres les plus
