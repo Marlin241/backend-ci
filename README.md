@@ -38,7 +38,7 @@ Déplacer la carte Trello dans « En cours ».
 
 **2. Coder, puis vérifier que les tests passent :**
 ```bash
-python -m pytest
+pytest
 ```
 
 **3. Enregistrer et envoyer son travail :**
