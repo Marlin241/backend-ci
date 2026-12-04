@@ -1,4 +1,6 @@
 fastapi==0.165.0
+# Version figée : la 1.46.0 faisait échouer toutes les requêtes avec FastAPI.
+opentelemetry-api==1.46.1
 uvicorn[standard]==0.55.0
 SQLAlchemy==2.1.9
 psycopg[binary]==3.3.9
