@@ -1,5 +1,5 @@
 """Tests du catalogue (US01, US02, US07), des tickets du jour (US10) et des stats (US12)."""
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -207,3 +207,41 @@ def test_tickets_par_date_et_stats_admin(client, db):
             "reservations": 2,
         }
     ]
+
+
+def test_tickets_du_jour_inclut_les_bornes_utc_et_trie_du_plus_recent(client, db):
+    debut = datetime.combine(maintenant().date(), time.min)
+    livre = livre_exemple()
+    livre.exemplaires = [
+        Exemplaire(code_inventaire=f"J-{index}") for index in range(5)
+    ]
+    db.add(livre)
+    db.commit()
+    etudiant = db.query(Utilisateur).first()
+    reservations = [
+        ("AVANT", debut - timedelta(microseconds=1)),
+        ("DEBUT", debut),
+        ("MIDI", debut + timedelta(hours=12)),
+        ("FIN", debut + timedelta(days=1) - timedelta(microseconds=1)),
+        ("APRES", debut + timedelta(days=1)),
+    ]
+    db.add_all([
+        Ticket(
+            code=code,
+            utilisateur_id=etudiant.id,
+            exemplaire_id=exemplaire.id,
+            date_reservation=date_reservation,
+            date_expiration=date_reservation + timedelta(days=2),
+        )
+        for (code, date_reservation), exemplaire in zip(reservations, livre.exemplaires)
+    ])
+    db.commit()
+
+    reponse = client.get("/api/tickets", params={"date": debut.date().isoformat()})
+
+    assert reponse.status_code == 200
+    tickets = reponse.json()
+    assert [ticket["code"] for ticket in tickets] == ["FIN", "MIDI", "DEBUT"]
+    assert tickets[0]["livre"]["titre"] == "Une si longue lettre"
+    assert tickets[0]["code_inventaire"] == "J-3"
+    assert tickets[0]["etudiant"]["numero_carte"] == "C1"
