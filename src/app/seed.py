@@ -57,16 +57,23 @@ def charger_comptes(db: Session) -> None:
 
 
 def charger_livres(db: Session, livres: list[dict]) -> None:
-    """Un livre est reconnu par son ISBN, ou par titre et auteur s'il n'en a pas."""
+    """Un livre est reconnu par son ISBN, sinon par titre et auteur.
+
+    Un livre déjà chargé sans ISBN reçoit celui de sa fiche ; un ISBN déjà saisi est conservé.
+    """
     for fiche in livres:
         fiche = dict(fiche)
         nombre = fiche.pop("exemplaires", 1)
         fiche["isbn"] = fiche.get("isbn") or None
-        if fiche["isbn"]:
-            critere = Livre.isbn == fiche["isbn"]
-        else:
-            critere = (Livre.titre == fiche["titre"]) & (Livre.auteur == fiche["auteur"])
-        if db.scalar(select(Livre.id).where(critere)) is not None:
+        if fiche["isbn"] and db.scalar(select(Livre.id).where(Livre.isbn == fiche["isbn"])):
+            continue
+        existant = db.scalar(
+            select(Livre)
+            .where(Livre.titre == fiche["titre"], Livre.auteur == fiche["auteur"])
+            .limit(1)
+        )
+        if existant is not None:
+            existant.isbn = existant.isbn or fiche["isbn"]
             continue
         livre = Livre(**fiche)
         db.add(livre)
