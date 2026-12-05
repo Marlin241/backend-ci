@@ -38,7 +38,7 @@ Déplacer la carte Trello dans « En cours ».
 
 **2. Coder, puis vérifier que les tests passent :**
 ```bash
-pytest
+python -m pytest
 ```
 
 **3. Enregistrer et envoyer son travail :**
@@ -175,13 +175,28 @@ GitHub Actions (`.github/workflows/ci.yml`) : tests → image Docker → push Do
 |---|---|---|---|
 | GET | `/api/livres?q=&categorie=&disponible=true` | public | Liste, recherche, nombre d'exemplaires disponibles et filtre de disponibilité (US01) |
 | GET | `/api/livres/{id}` | public | Détail et exemplaires (US02) |
-| POST | `/api/livres` | personnel | Ajouter un livre (US07) |
-| PUT | `/api/livres/{id}` | personnel | Modifier un livre (US07) |
-| DELETE | `/api/livres/{id}` | personnel | Retirer un livre (retrait logique) |
-| POST | `/api/livres/{id}/exemplaires` | personnel | Ajouter un exemplaire |
-| PATCH | `/api/exemplaires/{id}` | personnel | Modifier avec `{"code_inventaire":"..."}` ou retirer avec `{"retirer":true}` |
+| POST | `/api/livres` | bibliothécaire ou administrateur | Ajouter un livre (US07) |
+| PUT | `/api/livres/{id}` | bibliothécaire ou administrateur | Modifier un livre (US07) |
+| DELETE | `/api/livres/{id}` | bibliothécaire ou administrateur | Retirer un livre (retrait logique) |
+| POST | `/api/livres/{id}/exemplaires` | bibliothécaire ou administrateur | Ajouter un exemplaire |
+| PATCH | `/api/exemplaires/{id}` | bibliothécaire ou administrateur | Modifier avec `{"code_inventaire":"..."}` ou retirer avec `{"retirer":true}` |
 | GET | `/api/tickets?date=AAAA-MM-JJ` | bibliothécaire ou administrateur | Tickets réservés à cette date (US10) ; sans `date`, tous les tickets |
 | GET | `/api/stats` | administrateur | Statistiques, taux de retrait et cinq livres les plus demandés (US12) |
+
+### Catalogue et gestion des exemplaires (US01, US02, US07)
+
+`GET /api/livres` est public. Le paramètre `q` recherche sans tenir compte de
+la casse dans le titre, l'auteur ou l'ISBN. `categorie` filtre sur la catégorie
+exacte. `disponible=true` ne garde que les livres ayant au moins un exemplaire
+disponible ; `disponible=false` garde ceux qui n'en ont aucun. Chaque livre de
+la liste comprend `exemplaires_disponibles`.
+
+Exemple : `GET /api/livres?q=lettre&categorie=Roman&disponible=true`
+
+`GET /api/livres/{id}` renvoie les détails du livre et la liste de ses
+exemplaires. Un livre inconnu ou retiré répond `404`. Les routes de gestion
+du tableau ci-dessus sont réservées aux bibliothécaires et administrateurs ;
+le retrait d'un livre ou d'un exemplaire actif est refusé.
 
 ### Tableau des tickets du jour (US10)
 
