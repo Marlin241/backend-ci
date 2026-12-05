@@ -53,9 +53,11 @@ def livre_exemple(**kw):
 
 # ---- US01 / US02 ----
 def test_liste_et_recherche(client, db):
-    disponible = livre_exemple()
+    disponible = livre_exemple(isbn="978-2-000-00001-1")
     disponible.exemplaires = [Exemplaire(code_inventaire="A-1")]
-    indisponible = livre_exemple(titre="Xala", auteur="Sembène", categorie="Roman")
+    indisponible = livre_exemple(
+        titre="Xala", auteur="Sembène", categorie="Essai", isbn="978-2-000-00002-8"
+    )
     indisponible.exemplaires = [
         Exemplaire(code_inventaire="X-1", statut=StatutExemplaire.EMPRUNTE)
     ]
@@ -67,15 +69,54 @@ def test_liste_et_recherche(client, db):
     disponibles = client.get("/api/livres", params={"disponible": True}).json()
     assert [livre["titre"] for livre in disponibles] == ["Une si longue lettre"]
     assert client.get("/api/livres", params={"disponible": False}).json()[0]["titre"] == "Xala"
-    r = client.get("/api/livres", params={"q": "sembène"}).json()
-    assert [l["titre"] for l in r] == ["Xala"]
+    assert [livre["titre"] for livre in client.get(
+        "/api/livres", params={"categorie": "Roman"}
+    ).json()] == ["Une si longue lettre"]
+    assert [livre["titre"] for livre in client.get(
+        "/api/livres", params={"q": "longue"}
+    ).json()] == ["Une si longue lettre"]
+    assert [livre["titre"] for livre in client.get(
+        "/api/livres", params={"q": "sembène"}
+    ).json()] == ["Xala"]
+    assert [livre["titre"] for livre in client.get(
+        "/api/livres", params={"q": "978-2-000-00002"}
+    ).json()] == ["Xala"]
+    combine = client.get(
+        "/api/livres",
+        params={"q": "978-2-000-00001", "categorie": "Roman", "disponible": True},
+    ).json()
+    assert [livre["titre"] for livre in combine] == ["Une si longue lettre"]
 
 
 def test_detail_livre_et_404(client, db):
-    livre = livre_exemple()
+    livre = livre_exemple(
+        isbn="978-2-000-00003-5",
+        editeur="Présence Africaine",
+        annee=1979,
+        description="Roman sénégalais",
+        image_url="https://example.com/livre.jpg",
+    )
+    livre.exemplaires = [
+        Exemplaire(code_inventaire="D-1"),
+        Exemplaire(code_inventaire="D-2", statut=StatutExemplaire.EMPRUNTE),
+    ]
     db.add(livre)
     db.commit()
-    assert client.get(f"/api/livres/{livre.id}").status_code == 200
+    detail = client.get(f"/api/livres/{livre.id}")
+    assert detail.status_code == 200
+    livre_json = detail.json()
+    assert livre_json["titre"] == livre.titre
+    assert livre_json["auteur"] == livre.auteur
+    assert livre_json["categorie"] == livre.categorie
+    assert livre_json["editeur"] == livre.editeur
+    assert livre_json["annee"] == livre.annee
+    assert livre_json["isbn"] == livre.isbn
+    assert livre_json["description"] == livre.description
+    assert livre_json["image_url"] == livre.image_url
+    assert livre_json["exemplaires_disponibles"] == 1
+    assert {exemplaire["code_inventaire"] for exemplaire in livre_json["exemplaires"]} == {
+        "D-1", "D-2"
+    }
     assert client.get("/api/livres/999").status_code == 404
 
 
